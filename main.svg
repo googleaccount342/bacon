@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <rect width="100%" height="100%" fill="#0b0f0d" />
+  <text x="50%" y="50%" fill="#888" font-family="system-ui, sans-serif" font-size="14" text-anchor="middle" dominant-baseline="middle">
+    Initializing proxy...
+  </text>
+  <script>
+    (async function () {
+      const base = new URL(".", location.href);
+      const swUrl = new URL("sw.js", base).href;
+      const appUrl = new URL("app", base).href;
+
+      if (!("serviceWorker" in navigator)) return;
+
+      await navigator.serviceWorker.register(swUrl, {
+        scope: base.href,
+        updateViaCache: "none"
+      });
+      await navigator.serviceWorker.ready;
+
+      // Ensure the Service Worker actively controls this tab before navigating,
+      // otherwise jsDelivr will return 404 for the virtual "/app" route.
+      if (!navigator.serviceWorker.controller) {
+        await new Promise((resolve) =&gt; {
+          navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
+          setTimeout(resolve, 2000);
+        });
+      }
+
+      if (!navigator.serviceWorker.controller) {
+        if (!sessionStorage.getItem("swRetry")) {
+          sessionStorage.setItem("swRetry", "1");
+          location.reload();
+          return;
+        }
+      }
+
+      sessionStorage.removeItem("swRetry");
+      location.replace(appUrl);
+    })();
+  </script>
+</svg>

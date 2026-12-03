@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home - Classroom</title>
+  <style>
+    html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; background: #0b0f0d; color: #eee; }
+    form { display: flex; gap: 8px; padding: 10px; background: #141a17; border-bottom: 1px solid #242e29; }
+    input { flex: 1; padding: 8px 10px; border-radius: 6px; border: 1px solid #2e3b34; background: #0b0f0d; color: #eee; }
+    button { padding: 8px 14px; border-radius: 6px; border: none; background: #2c6e49; color: #fff; cursor: pointer; }
+    iframe { width: 100%; height: calc(100% - 57px); border: none; display: block; background: #fff; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@mercuryworkshop/bare-mux@2.1.9/dist/index.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@1.1.0/dist/scramjet.all.js"></script>
+</head>
+<body>
+  <form id="nav">
+    <input id="url" type="text" placeholder="Enter URL..." autocomplete="off" />
+    <button type="submit">Go</button>
+  </form>
+  <iframe id="frame"></iframe>
+
+  <script>
+    (async function () {
+      const WISP_URL = "wss://wisp.freewisp.org/";
+      const SCRAMJET_CDN = "https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@1.1.0/dist/";
+      const EPOXY_URL = "https://cdn.jsdelivr.net/npm/@mercuryworkshop/epoxy-transport@2.1.2/dist/index.mjs";
+
+      // 1. Initialize bare-mux using the same-origin worker stub next to sw.js
+      const connection = new BareMux.BareMuxConnection("./bare-worker.js");
+      await connection.setTransport(EPOXY_URL, [{ wisp: WISP_URL }]);
+
+      // 2. Initialize Scramjet with matching 1.1.0 runtime assets
+      const { ScramjetController } = $scramjetLoadController();
+      const scramjet = new ScramjetController({
+        files: {
+          wasm: SCRAMJET_CDN + "scramjet.wasm.wasm",
+          all: SCRAMJET_CDN + "scramjet.all.js",
+          sync: SCRAMJET_CDN + "scramjet.sync.js"
+        }
+      });
+      await scramjet.init();
+
+      // 3. Route form submissions through Scramjet into the iframe
+      const frame = document.getElementById("frame");
+      const input = document.getElementById("url");
+
+      document.getElementById("nav").addEventListener("submit", (e) => {
+        e.preventDefault();
+        let target = input.value.trim();
+        if (!target) return;
+        if (!/^https?:\/\//i.test(target)) {
+          target = "https://" + target;
+        }
+        frame.src = scramjet.encodeUrl(target);
+      });
+    })();
+  </script>
+</body>
+</html>
