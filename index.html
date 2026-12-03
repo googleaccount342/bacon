@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Home - Classroom</title></head>
+<body style="background:#0b0f0d;color:#888;font:14px system-ui;display:grid;place-items:center;height:100vh;margin:0">
+<p id="status">Initializing proxy...</p>
+<script>
+(async function () {
+  const status = document.getElementById("status");
+  try {
+    await navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" });
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise((r) => {
+        navigator.serviceWorker.addEventListener("controllerchange", r, { once: true });
+        setTimeout(r, 2000);
+      });
+    }
+    if (!navigator.serviceWorker.controller && !sessionStorage.getItem("swRetry")) {
+      sessionStorage.setItem("swRetry", "1");
+      location.reload();
+      return;
+    }
+    sessionStorage.removeItem("swRetry");
+    location.replace("./app");
+  } catch (err) {
+    status.textContent = "Load failed: " + (err ? err.message || err : "Unknown error");
+  }
+})();
+</script>
+</body>
+</html>
